@@ -11,13 +11,11 @@ const lineOwner = {};
 
 for(let i=1;i<=5;i++) lineOwner[i]="Như";
 for(let i=6;i<=10;i++) lineOwner[i]="Phúc";
-for(let i=11;i<=12;i++) lineOwner[i]="Đạt";
+for(let i=11;i<=12;i++) lineOwner[i]="Thuận";
 for(let i=13;i<=15;i++) lineOwner[i]="Thắm";
 for(let i=16;i<=18;i++) lineOwner[i]="Thuận";
-for(let i=19;i<=21;i++) lineOwner[i]="Viễn";
-for(let i=22;i<=23;i++) lineOwner[i]="Trâm";
-for(let i=24;i<=25;i++) lineOwner[i]="Khanh";
-for(let i=26;i<=29;i++) lineOwner[i]="Ái";
+for(let i=19;i<=24;i++) lineOwner[i]="Khanh";
+for(let i=25;i<=29;i++) lineOwner[i]="Ái";
 for(let i=30;i<=33;i++) lineOwner[i]="Công";
 for(let i=34;i<=36;i++) lineOwner[i]="Thảo";
 for(let i=37;i<=40;i++) lineOwner[i]="Trân";
@@ -191,6 +189,33 @@ function updateIE(){
         ).innerText =
         line;
     }
+const auditWeekDisplay =
+document.getElementById(
+    "auditWeekDisplay"
+);
+
+if(
+    auditWeekDisplay
+){
+
+    auditWeekDisplay.innerText =
+    getAuditWeek();
+
+}
+
+const weekDisplay =
+document.getElementById(
+    "weekDisplay"
+);
+
+if(
+    weekDisplay
+){
+
+    weekDisplay.innerText =
+    getWeek();
+
+}
 
 }
 
@@ -595,7 +620,110 @@ window.onload = function(){
 
 function getWeek(){
 
-    return "2026-W46";
+    const now =
+    new Date();
+
+    const startOfYear =
+    new Date(
+        now.getFullYear(),
+        0,
+        1
+    );
+
+    const pastDays =
+    Math.floor(
+        (
+            now -
+            startOfYear
+        ) / 86400000
+    );
+
+    const weekNumber =
+    Math.ceil(
+        (
+            pastDays +
+            startOfYear.getDay() +
+            1
+        ) / 7
+    );
+
+    return (
+        now.getFullYear()
+        +
+        "-W"
+        +
+        String(
+            weekNumber
+        ).padStart(
+            2,
+            "0"
+        )
+    );
+
+}
+// =====================================
+// AUDIT WEEK
+// =====================================
+
+function getAuditWeek(){
+
+    const now =
+    new Date();
+
+    const year =
+    now.getFullYear();
+
+    const month =
+    now.getMonth();
+
+    const thursdays = [];
+
+    const date =
+    new Date(
+        year,
+        month,
+        1
+    );
+
+    while(
+        date.getMonth() === month
+    ){
+
+        if(
+            date.getDay() === 4
+        ){
+
+            thursdays.push(
+                new Date(date)
+            );
+
+        }
+
+        date.setDate(
+            date.getDate() + 1
+        );
+
+    }
+
+    let week = 1;
+
+    for(
+        let i=0;
+        i<thursdays.length;
+        i++
+    ){
+
+        if(
+            now >= thursdays[i]
+        ){
+
+            week = i + 1;
+
+        }
+
+    }
+
+    return "Week " + week;
 
 }
 
@@ -646,6 +774,8 @@ function saveAudit(){
 
         week:
         week,
+auditWeek:
+getAuditWeek(),
 
         feeding:
         document.getElementById(
@@ -764,6 +894,20 @@ document
 
 calculateScore();
 
+// =====================================
+// COLLAPSE ALL SECTIONS
+// =====================================
+
+document
+.querySelectorAll(
+    "details"
+)
+.forEach(item=>{
+
+    item.open = false;
+
+});
+
 }
 
 // =====================================
@@ -780,7 +924,9 @@ function showHistory(){
         localStorage.key(i);
 
         if(
-            key.startsWith("2026-W46-L")
+    key.startsWith(
+        getWeek() + "-L"
+    )
         ){
 
             audits.push(
@@ -971,6 +1117,8 @@ const findingCounter = {};
 
 const ieSummary = {};
 
+const monthlyRanking = {};
+
 let feedingCount = 0;
 
 let auditedCount = 0;
@@ -995,18 +1143,22 @@ const criticalLines = {};
         const key =
         localStorage.key(i);
 
-        if(
-            key.startsWith(
-                "2026-W46-L"
-            )
-        ){
+       if(
+    key.includes("-L")
+){
 
-           const item =
+const item =
 JSON.parse(
     localStorage.getItem(
         key
     )
 );
+
+const weekCode =
+
+item.auditWeek ||
+
+"Week 4";
 
 if(item.feeding){
 
@@ -1018,6 +1170,25 @@ else{
     auditedCount++;
 
     audits.push(item);
+if(
+    !monthlyRanking[item.ie]
+){
+
+    monthlyRanking[item.ie] = {
+
+        "Week 1": [],
+        "Week 2": [],
+        "Week 3": [],
+        "Week 4": []
+
+    };
+
+}
+
+monthlyRanking[item.ie][weekCode]
+.push(
+    item.score
+);
 
 if(
     !ieSummary[item.ie]
@@ -1649,20 +1820,355 @@ Object.entries(
 
 html += `
 
-</body>
+<hr>
 
-</html>
+<h3>
+Monthly Ranking
+</h3>
+
+<table>
+
+<tr>
+
+<th>Rank</th>
+<th>IE</th>
+<th>Week 1</th>
+<th>Week 2</th>
+<th>Week 3</th>
+<th>Week 4</th>
+<th>Avg Score</th>
+
+</tr>
 
 `;
 
-const reportWindow =
-window.open();
+const monthlyData = [];
 
-reportWindow.document.write(
-    html
+Object.entries(
+    monthlyRanking
+)
+.forEach(item=>{
+
+    const ie =
+    item[0];
+
+    const calcWeek = arr =>
+
+        arr.length
+
+        ?
+
+        (
+            arr.reduce(
+                (a,b)=>a+b,
+                0
+            )
+
+            /
+
+            arr.length
+
+        ).toFixed(1)
+
+        :
+
+        "-";
+
+    const w1 =
+    calcWeek(
+        item[1]["Week 1"]
+    );
+
+    const w2 =
+    calcWeek(
+        item[1]["Week 2"]
+    );
+
+    const w3 =
+    calcWeek(
+        item[1]["Week 3"]
+    );
+
+    const w4 =
+    calcWeek(
+        item[1]["Week 4"]
+    );
+
+    const values =
+
+    [w1,w2,w3,w4]
+
+    .filter(v=>v !== "-")
+
+    .map(Number);
+
+    const avg =
+
+    values.length
+
+    ?
+
+    (
+        values.reduce(
+            (a,b)=>a+b,
+            0
+        )
+
+        /
+
+        values.length
+
+    ).toFixed(1)
+
+    :
+
+    "-";
+
+    monthlyData.push({
+
+        ie,
+        w1,
+        w2,
+        w3,
+        w4,
+        avg
+
+    });
+
+});
+
+monthlyData
+
+.sort(
+    (a,b)=>
+    b.avg - a.avg
+)
+
+.forEach(
+    (item,index)=>{
+
+    html += `
+
+    <tr>
+
+    <td>${index+1}</td>
+
+    <td>${item.ie}</td>
+
+    <td>${item.w1}</td>
+
+    <td>${item.w2}</td>
+
+    <td>${item.w3}</td>
+
+    <td>${item.w4}</td>
+
+    <td>${item.avg}</td>
+
+    </tr>
+
+    `;
+
+});
+
+html += `
+</table>
+`;
+
+if(
+    getAuditWeek() === "Week 4"
+){
+
+// =====================================
+// IE OF THE MONTH
+// =====================================
+
+const ieOfMonth =
+
+monthlyData
+
+.sort((a,b)=>{
+
+    // Avg Score
+
+    if(
+        b.avg !== a.avg
+    ){
+
+        return b.avg - a.avg;
+
+    }
+
+    // Audited Lines
+
+    const linesA =
+
+    ieSummary[a.ie]
+    ? ieSummary[a.ie].lines
+    : 0;
+
+    const linesB =
+
+    ieSummary[b.ie]
+    ? ieSummary[b.ie].lines
+    : 0;
+
+    if(
+        linesB !== linesA
+    ){
+
+        return linesB - linesA;
+
+    }
+
+    // Critical Findings
+
+    const criticalA =
+
+    audits.filter(audit=>
+
+        audit.ie === a.ie
+
+    ).reduce(
+        (sum,audit)=>
+
+        sum +
+
+        audit.findings.filter(code=>
+
+            criticalCodes.includes(
+                code
+            )
+
+        ).length,
+
+        0
+
+    );
+
+    const criticalB =
+
+    audits.filter(audit=>
+
+        audit.ie === b.ie
+
+    ).reduce(
+        (sum,audit)=>
+
+        sum +
+
+        audit.findings.filter(code=>
+
+            criticalCodes.includes(
+                code
+            )
+
+        ).length,
+
+        0
+
+    );
+
+    return criticalA - criticalB;
+
+})[0];
+
+html += `
+
+<hr>
+
+<div style="
+text-align:center;
+padding:30px;
+margin-top:20px;
+border:5px solid #002060;
+border-radius:25px;
+background:
+repeating-linear-gradient(
+45deg,
+#F8F9FA,
+#F8F9FA 12px,
+#EEF3FF 12px,
+#EEF3FF 24px
 );
+box-shadow:
+0 0 20px rgba(0,32,96,.25);
+">
 
-reportWindow.document.close();
+<div style="
+font-size:80px;
+line-height:1;
+">
+🏆
+</div>
+
+<div style="
+font-size:16px;
+letter-spacing:5px;
+color:#666;
+margin-top:10px;
+">
+MONTHLY EXCELLENCE AWARD
+</div>
+
+<div style="
+font-size:34px;
+font-weight:bold;
+color:#002060;
+margin-top:15px;
+letter-spacing:3px;
+">
+IE OF THE MONTH
+</div>
+
+<div style="
+margin-top:20px;
+font-size:52px;
+font-weight:bold;
+color:#C00000;
+text-transform:uppercase;
+text-shadow:
+2px 2px 0 #FFD700,
+4px 4px 6px rgba(0,0,0,.25);
+">
+${ieOfMonth.ie}
+</div>
+
+<div style="
+margin-top:20px;
+font-size:18px;
+color:#555;
+">
+MONTHLY AVERAGE SCORE
+</div>
+
+<div style="
+font-size:42px;
+font-weight:bold;
+color:#006400;
+">
+${ieOfMonth.avg}
+</div>
+
+<div style="
+margin-top:20px;
+font-size:18px;
+letter-spacing:2px;
+color:#B8860B;
+">
+⭐⭐⭐⭐⭐
+</div>
+
+</div>
+
+`;
+}
+else{
+   const reportWindow = window.open();
+   reportWindow.document.write(html);
+   reportWindow.document.close();
+
+}
 
 }
 
