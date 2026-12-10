@@ -1153,7 +1153,15 @@ JSON.parse(
         key
     )
 );
+const selectedAuditWeek =
+getAuditWeek();
 
+if(
+    item.auditWeek !==
+    selectedAuditWeek
+){
+    continue;
+}
 const weekCode =
 
 item.auditWeek ||
