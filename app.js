@@ -1153,145 +1153,107 @@ JSON.parse(
         key
     )
 );
-const selectedAuditWeek =
-getAuditWeek();
-
-if(
-    item.auditWeek !==
-    selectedAuditWeek
-){
-    continue;
-}
 const weekCode =
 
 item.auditWeek ||
 
 "Week 4";
 
-if(item.feeding){
+const isCurrentWeek =
+item.auditWeek === getAuditWeek();
+if(!item.feeding){
 
-    feedingCount++;
+    if(
+        !monthlyRanking[item.ie]
+    ){
+        monthlyRanking[item.ie] = {
+            "Week 1": [],
+            "Week 2": [],
+            "Week 3": [],
+            "Week 4": []
+        };
+    }
 
-}
-else{
-
-    auditedCount++;
-
-    audits.push(item);
-if(
-    !monthlyRanking[item.ie]
-){
-
-    monthlyRanking[item.ie] = {
-
-        "Week 1": [],
-        "Week 2": [],
-        "Week 3": [],
-        "Week 4": []
-
-    };
-
+    monthlyRanking[item.ie][weekCode]
+    .push(item.score);
 }
 
-monthlyRanking[item.ie][weekCode]
-.push(
-    item.score
-);
+if(isCurrentWeek){
 
-if(
+    if(item.feeding){
+        feedingCount++;
+    }
+    else{
+        auditedCount++;
+        audits.push(item);
+    if(
     !ieSummary[item.ie]
 ){
-
     ieSummary[item.ie] = {
-
-        lines:0,
-        totalScore:0,
-        findings:{}
-
+        lines: 0,
+        totalScore: 0,
+        findings: {}
     };
-
 }
 
 ieSummary[item.ie].lines++;
+ieSummary[item.ie].totalScore += item.score;
 
-    ieSummary[item.ie].totalScore +=
-    item.score;
+item.findings.forEach(code=>{
 
-   item.findings.forEach(code=>{
+    if(
+        !ieSummary[item.ie].findings[code]
+    ){
+        ieSummary[item.ie].findings[code] = 0;
+    }
 
-if(
-    !ieSummary[item.ie].findings[code]
-){
-    ieSummary[item.ie].findings[code] = 0;
-}
-
-ieSummary[item.ie].findings[code]++;
+    ieSummary[item.ie].findings[code]++;
 
     findingCounter[code] =
     (findingCounter[code] || 0) + 1;
 
-    // IE OWNER COUNTER
-
     if(
         !findingIE[code]
     ){
-
         findingIE[code] = {};
-
     }
 
     if(
         !findingIE[code][item.ie]
     ){
-
         findingIE[code][item.ie] = 0;
-
     }
 
     findingIE[code][item.ie]++;
 
-    // CRITICAL
-
-   if(
-    criticalCodes.includes(
-        code
-    )
-){
-
-    criticalCounter[code] =
-    (criticalCounter[code] || 0) + 1;
-
     if(
-        !criticalLines[code]
+        criticalCodes.includes(code)
     ){
 
-        criticalLines[code] = [];
+        criticalCounter[code] =
+        (criticalCounter[code] || 0) + 1;
 
-    }
-
-    if(
-        !criticalLines[code]
-        .includes(item.line)
-    ){
-
-        criticalLines[code]
-        .push(item.line);
-
-    }
-
-}
-
-
-});
-
-}
-
-
+        if(
+            !criticalLines[code]
+        ){
+            criticalLines[code] = [];
         }
 
+        if(
+            !criticalLines[code]
+            .includes(item.line)
+        ){
+            criticalLines[code]
+            .push(item.line);
+        }
     }
+});
+        }
+    }
+}
 
-    if(audits.length===0){
+    if(audits.length===0)
+        {
 
     alert("No Audit Found");
 
@@ -2171,10 +2133,9 @@ color:#B8860B;
 
 `;
 }
-else{
    const reportWindow = window.open();
-   reportWindow.document.write(html);
-   reportWindow.document.close();
+reportWindow.document.write(html);
+reportWindow.document.close();
 
 }
 
