@@ -590,25 +590,26 @@ window.onload = function(){
     updateIE
     );
 
-    document.addEventListener(
+    document.addEventListener("change", function(e){
 
-        "change",
+    if(e.target.classList.contains("finding-check")){
 
-        function(e){
+        const code = e.target.dataset.code;
 
-            if(
-            e.target.classList.contains(
-            "finding-check"
-            )
-            ){
+        const photoBox = document.getElementById(
+            "photo-" + code
+        );
 
-                calculateScore();
-
-            }
-
+        if(photoBox){
+            photoBox.style.display = e.target.checked
+                ? "block"
+                : "none";
         }
 
-    );
+        calculateScore();
+    }
+
+});
 
     calculateScore();
 
