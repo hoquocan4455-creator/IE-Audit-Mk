@@ -11,7 +11,7 @@ const lineOwner = {};
 
 for(let i=1;i<=5;i++) lineOwner[i]="Như";
 for(let i=6;i<=10;i++) lineOwner[i]="Phúc";
-for(let i=11;i<=12;i++) lineOwner[i]="Thuận";
+for(let i=11;i<=12;i++) lineOwner[i]="Lam";
 for(let i=13;i<=15;i++) lineOwner[i]="Thắm";
 for(let i=16;i<=18;i++) lineOwner[i]="Thuận";
 for(let i=19;i<=24;i++) lineOwner[i]="Khanh";
