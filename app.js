@@ -666,66 +666,74 @@ function getWeek(){
 // AUDIT WEEK
 // =====================================
 
-function getAuditWeek(){
+function getAuditCycle(date = new Date()) {
+    const d = new Date(
+        date.getFullYear(),
+        date.getMonth(),
+        date.getDate()
+    );
 
-    const now =
-    new Date();
+    // Tìm thứ Năm gần nhất, kể cả hôm nay
+    const daysSinceThursday =
+        (d.getDay() - 4 + 7) % 7;
 
-    const year =
-    now.getFullYear();
+    const auditThursday = new Date(d);
+    auditThursday.setDate(
+        d.getDate() - daysSinceThursday
+    );
 
-    const month =
-    now.getMonth();
+    // Xác định thứ Năm đầu tiên sau ngày 25
+    function firstThursdayAfter25(year, month) {
+        const closing = new Date(year, month, 25);
 
-    const thursdays = [];
+        const daysUntilThursday =
+            (4 - closing.getDay() + 7) % 7 || 7;
 
-    const date =
-    new Date(
-        year,
-        month,
+        closing.setDate(
+            closing.getDate() + daysUntilThursday
+        );
+
+        return closing;
+    }
+
+    let cycleStart = firstThursdayAfter25(
+        auditThursday.getFullYear(),
+        auditThursday.getMonth()
+    );
+
+    if (auditThursday < cycleStart) {
+        cycleStart = firstThursdayAfter25(
+            auditThursday.getFullYear(),
+            auditThursday.getMonth() - 1
+        );
+    }
+
+    const week =
+        Math.floor(
+            (auditThursday - cycleStart) / 604800000
+        ) + 1;
+
+    const cycleMonth = new Date(
+        cycleStart.getFullYear(),
+        cycleStart.getMonth() + 1,
         1
     );
 
-    while(
-        date.getMonth() === month
-    ){
+    const cycle =
+        cycleMonth.getFullYear() +
+        "-" +
+        String(
+            cycleMonth.getMonth() + 1
+        ).padStart(2, "0");
 
-        if(
-            date.getDay() === 4
-        ){
+    return {
+        week: "Week " + Math.min(week, 4),
+        cycle: cycle
+    };
+}
 
-            thursdays.push(
-                new Date(date)
-            );
-
-        }
-
-        date.setDate(
-            date.getDate() + 1
-        );
-
-    }
-
-    let week = 1;
-
-    for(
-        let i=0;
-        i<thursdays.length;
-        i++
-    ){
-
-        if(
-            now >= thursdays[i]
-        ){
-
-            week = i + 1;
-
-        }
-
-    }
-
-    return "Week " + week;
-
+function getAuditWeek() {
+    return getAuditCycle().week;
 }
 
 // =====================================
@@ -1163,8 +1171,11 @@ function generateReport(){
                 };
             }
 
-            monthlyRanking[item.ie][weekCode]
-            .push(item.score);
+            if (!Array.isArray(monthlyRanking[item.ie][weekCode])) {
+    monthlyRanking[item.ie][weekCode] = [];
+}
+
+monthlyRanking[item.ie][weekCode].push(item.score);
         }
 
         // =========================
